@@ -1,0 +1,2064 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>LET Lab · Emotional Typography System</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+
+  <style>
+    :root{
+      --bg:#f5f5f7;
+      --ink:#111;
+      --muted:#6b7280;
+      --card:#ffffff;
+      --line:rgba(17,17,17,.14);
+      --shadow:0 24px 60px rgba(0,0,0,.12);
+      --radius:20px;
+
+      --spineW:64px;
+      --pagePad:28px;
+      --btnH:56px;
+
+      --accent:#111;
+      --soft:#f3f4f6;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0;
+      font-family:Inter,system-ui,-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",sans-serif;
+      background:var(--bg);
+      color:var(--ink);
+    }
+    .wrap{
+      min-height:100%;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      padding:40px 16px;
+    }
+    .notebook{
+      width:min(1180px, 96vw);
+      min-height:740px;
+      background:linear-gradient(90deg,
+        #1a1a1a 0%,
+        #1a1a1a calc(var(--spineW) + 10px),
+        #222 calc(var(--spineW) + 10px),
+        #222 calc(var(--spineW) + 18px),
+        var(--card) calc(var(--spineW) + 18px),
+        var(--card) 100%);
+      border-radius:var(--radius);
+      box-shadow:var(--shadow);
+      position:relative;
+      overflow:hidden;
+      display:flex;
+    }
+
+    /* spiral anchor */
+    .spine{
+      width:var(--spineW);
+      flex:0 0 var(--spineW);
+      display:flex;
+      justify-content:center;
+      padding-top:18px;
+    }
+    .spiral{
+      width:26px;
+      display:flex;
+      flex-direction:column;
+      align-items:center;
+      gap:14px;
+      opacity:.92;
+    }
+    .coil{
+      width:24px;
+      height:12px;
+      border:2px solid rgba(255,255,255,.72);
+      border-radius:999px;
+      background:rgba(255,255,255,.06);
+      box-shadow:inset 0 0 0 1px rgba(0,0,0,.18);
+    }
+    .coil::after{
+      content:"";
+      display:block;
+      width:8px;
+      height:8px;
+      border-radius:999px;
+      background:rgba(0,0,0,.18);
+      margin:1px auto 0;
+      opacity:.55;
+    }
+
+    /* page */
+    .page{
+      flex:1 1 auto;
+      position:relative;
+      padding:18px 18px 18px 0;
+      overflow:hidden;
+    }
+    .grid{
+      position:absolute;
+      inset:0;
+      background:radial-gradient(circle at 1px 1px, rgba(17,17,17,.08) 1px, transparent 1.2px);
+      background-size:18px 18px;
+      opacity:.6;
+      pointer-events:none;
+    }
+
+    /* flip stage */
+    .book-stage{
+      position:relative;
+      height:100%;
+      min-height:704px;
+      overflow:hidden;
+    }
+    .step-page{
+      position:absolute;
+      inset:0;
+      padding:var(--pagePad);
+      padding-right:calc(var(--pagePad) + 14px);
+      opacity:0;
+      pointer-events:none;
+      transform-origin:100% 100%;
+      transform:translate(88px, 88px) rotate(7deg) scale(.985);
+      filter:blur(.2px);
+    }
+    .step-page.is-active{
+      opacity:1;
+      pointer-events:auto;
+      transform:translate(0,0) rotate(0) scale(1);
+      filter:none;
+      transition:transform 560ms cubic-bezier(.2,.85,.2,1), opacity 240ms ease, filter 240ms ease;
+    }
+    .step-page.is-leaving{
+      opacity:0;
+      transform:translate(-46px,-22px) rotate(-3deg) scale(.99);
+      transition:transform 420ms ease, opacity 260ms ease;
+    }
+
+    /* topbar */
+    .topbar{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:16px;
+      padding:6px 8px 0 8px;
+      position:relative;
+      z-index:2;
+    }
+    .brand{display:flex; align-items:baseline; gap:10px;}
+    .brand b{font-size:16px; letter-spacing:.2px;}
+    .brand span{font-size:12px; color:var(--muted);}
+    .stepchip{
+      font-size:12px;
+      padding:7px 10px;
+      border:1px solid var(--line);
+      border-radius:999px;
+      background:rgba(255,255,255,.74);
+      backdrop-filter: blur(6px);
+    }
+
+    .panel{
+      margin-top:18px;
+      background:rgba(255,255,255,.82);
+      border:1px solid rgba(17,17,17,.10);
+      border-radius:18px;
+      padding:22px;
+      box-shadow:0 10px 26px rgba(0,0,0,.06);
+      backdrop-filter: blur(8px);
+      position:relative;
+      z-index:2;
+    }
+    h1{margin:0 0 10px; font-size:34px; letter-spacing:-.4px; line-height:1.1;}
+    h2{margin:0 0 10px; font-size:22px; letter-spacing:-.2px;}
+    p{margin:0 0 14px; color:rgba(17,17,17,.78); line-height:1.6; font-size:14px;}
+    .hint{font-size:12px; color:var(--muted); margin-top:10px;}
+
+    /* choices */
+    .choices{
+      display:grid;
+      grid-template-columns:repeat(4, minmax(0, 1fr));
+      gap:12px;
+      margin-top:14px;
+    }
+    .choice{
+      border:1px solid rgba(17,17,17,.14);
+      border-radius:16px;
+      background:#fff;
+      padding:14px 12px;
+      cursor:pointer;
+      transition:transform .12s ease, border-color .12s ease, box-shadow .12s ease;
+      min-height:86px;
+      display:flex;
+      flex-direction:column;
+      justify-content:space-between;
+    }
+    .choice:hover{transform:translateY(-1px); box-shadow:0 10px 18px rgba(0,0,0,.08)}
+    .choice .t{font-weight:700; font-size:14px;}
+    .choice .d{font-size:12px; color:var(--muted); margin-top:6px; line-height:1.35;}
+    .choice[aria-selected="true"]{border-color:rgba(17,17,17,.68); box-shadow:0 14px 24px rgba(0,0,0,.10);}
+
+    /* swatches */
+    .swatches{
+      display:grid;
+      grid-template-columns:repeat(4, minmax(0, 1fr));
+      gap:12px;
+      margin-top:14px;
+    }
+    .swatch{
+      border:1px solid rgba(17,17,17,.14);
+      border-radius:16px;
+      background:#fff;
+      padding:12px;
+      cursor:pointer;
+      transition:transform .12s ease, border-color .12s ease, box-shadow .12s ease;
+    }
+    .swatch:hover{transform:translateY(-1px); box-shadow:0 10px 18px rgba(0,0,0,.08)}
+    .swatch[aria-selected="true"]{border-color:rgba(17,17,17,.68); box-shadow:0 14px 24px rgba(0,0,0,.10)}
+    .chip{height:86px; border-radius:14px; border:1px solid rgba(0,0,0,.08);}
+    .meta{display:flex; align-items:center; justify-content:space-between; margin-top:10px; font-size:12px; color:var(--muted);}
+
+    /* buttons: one row inside white area */
+    .btn-row{
+      display:flex;
+      justify-content:center;
+      align-items:center;
+      gap:12px;
+      flex-wrap:nowrap;
+      margin-top:16px;
+    }
+    .btn{
+      height:var(--btnH);
+      min-width:180px;
+      padding:0 18px;
+      border-radius:999px;
+      border:1px solid rgba(17,17,17,.16);
+      background:#fff;
+      color:var(--ink);
+      font-weight:700;
+      cursor:pointer;
+      display:inline-flex;
+      align-items:center;
+      justify-content:center;
+      white-space:nowrap;
+      transition:transform .12s ease, box-shadow .12s ease, background .12s ease, border-color .12s ease;
+    }
+    .btn:hover{transform:translateY(-1px); box-shadow:0 12px 18px rgba(0,0,0,.10)}
+    .btn.primary{background:var(--accent); color:#fff; border-color:transparent;}
+    .btn.primary:hover{box-shadow:0 14px 22px rgba(0,0,0,.18)}
+    .btn.ghost{background:rgba(255,255,255,.82);}
+    .btn:disabled{opacity:.45; cursor:not-allowed; transform:none !important; box-shadow:none !important;}
+
+    /* page curl */
+    .page-corner{
+      position:absolute;
+      right:0;
+      bottom:0;
+      width:110px;
+      height:110px;
+      pointer-events:none;
+      opacity:.92;
+      transform:translate(24px, 24px);
+    }
+
+    /* preview canvas box */
+    .previewWrap{
+      margin-top:14px;
+      border:1px solid rgba(17,17,17,.14);
+      border-radius:16px;
+      background:#fff;
+      padding:16px;
+    }
+
+    /* Output page: let the preview area flex so buttons never get pushed out */
+    #step4Page .previewWrap{
+      flex: 1 1 auto;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+    }
+    #step4Page .previewTop{ flex: 0 0 auto; }
+    #step4Page canvas{ flex: 1 1 auto; min-height: 0; }
+    .previewTop{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:12px;
+      margin-bottom:10px;
+    }
+    .badge{
+      font-size:12px;
+      color:var(--muted);
+    }
+    canvas{
+      width:100%;
+      height:auto;
+      /* Keep the 1200×520 canvas resolution, but allow the displayed canvas to shrink
+         so the action row (Reset/Back/Render/Download) stays visible in short layouts. */
+      aspect-ratio: 1200 / 520;
+      max-height: clamp(220px, 46vh, 520px);
+      display:block;
+      border-radius:12px;
+      border:1px solid rgba(0,0,0,.08);
+      background:#fff;
+    }
+
+    @media (max-width:980px){
+      .choices{grid-template-columns:repeat(2, minmax(0, 1fr))}
+      .swatches{grid-template-columns:repeat(2, minmax(0, 1fr))}
+    }
+    @media (max-width:520px){
+      :root{--pagePad:18px}
+      h1{font-size:28px}
+      .btn-row{flex-wrap:wrap}
+      .btn{min-width:0; width:100%}
+      .notebook{min-height:780px}
+    }
+    @media (prefers-reduced-motion: reduce){
+      .step-page, .step-page.is-active, .step-page.is-leaving{transition:none !important; transform:none !important}
+      .choice, .swatch, .btn{transition:none !important}
+    }
+  
+    /* --- Responsive panel height + centered typography --- */
+    .step-page{ height:100%; display:flex; flex-direction:column; }
+    .step-page .topbar{ flex:0 0 auto; }
+    .step-page .panel.grow{
+      flex:1 1 auto;
+      min-height:0;
+      display:flex;
+      flex-direction:column;
+    }
+    .step-page .panel.center{ text-align:center; }
+    .step-page .panel.center h1,
+    .step-page .panel.center h2{ margin-left:auto; margin-right:auto; }
+    .step-page .panel.center p{ margin-left:auto; margin-right:auto; }
+    .step-page .panel.grow .btn-row{ margin-top:auto; }
+    /* keep choice cards content centered */
+    .choice{ align-items:center; text-align:center; }
+    .choice .d{ margin-top:8px; }
+    /* ensure the white panel visually fills the page area on tall screens */
+    @media (min-height: 820px){
+      .step-page .panel.grow{ padding-top:26px; padding-bottom:26px; }
+    }
+
+  
+    /* --- Layout polish: all components responsive + centered --- */
+    .panel{
+      width:100%;
+      max-width:1040px;
+      margin-left:auto;
+      margin-right:auto;
+    }
+    .choices, .swatches, .previewWrap{
+      width:100%;
+      max-width:1040px;
+      margin-left:auto;
+      margin-right:auto;
+    }
+    /* better responsive grids */
+    .choices{ grid-template-columns:repeat(4, minmax(180px, 1fr)); }
+    .swatches{ grid-template-columns:repeat(5, minmax(160px, 1fr)); }
+    @media (max-width:1100px){
+      .choices{ grid-template-columns:repeat(2, minmax(0, 1fr)); }
+      .swatches{ grid-template-columns:repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width:520px){
+      .choices, .swatches{ grid-template-columns:1fr; }
+    }
+
+  
+  
+    /* --- Button placement: keep main actions bottom-aligned inside panels --- */
+    .panel{ display:flex; flex-direction:column; }
+    .btn-row.main-actions{ margin-top:auto; }
+
+  
+    /* --- Fit to viewport: no page scroll, everything scales proportionally --- */
+    html, body{ height:100%; overflow:hidden; }
+    .wrap{
+      height:100vh;
+      padding:clamp(12px, 3vh, 40px) clamp(12px, 2vw, 24px);
+    }
+    .notebook{
+      height:100%;
+      min-height:0;           /* allow shrinking */
+      max-height:100%;
+    }
+    .page{ height:100%; }
+    .book-stage{ height:100%; min-height:0; }
+
+    /* tighter, responsive spacing */
+    :root{
+      --pagePad: clamp(16px, 2.2vh, 28px);
+      --btnH: clamp(46px, 5.4vh, 56px);
+    }
+
+    .step-page{
+      height:100%;
+      min-height:0;
+      overflow:hidden; /* no scrolling inside a step */
+    }
+
+    /* panel always fits; content scales instead of scrolling */
+    .panel{
+      height:100%;
+      max-height:100%;
+      min-height:0;
+      padding: clamp(16px, 2.4vh, 22px);
+    }
+
+    /* typography scales */
+    h1{ font-size: clamp(24px, 3.2vw, 34px); }
+    h2{ font-size: clamp(18px, 2.2vw, 22px); }
+    p{ font-size: clamp(12px, 1.35vw, 14px); }
+
+    /* choices/swatches scale to fit (no overflow) */
+    .choices{ gap: clamp(10px, 1.4vh, 12px); }
+    .choice{
+      min-height: clamp(70px, 10vh, 86px);
+      padding: clamp(12px, 1.6vh, 14px) clamp(10px, 1.2vw, 12px);
+    }
+
+    .swatches{
+      gap: clamp(10px, 1.4vh, 12px);
+      grid-template-columns:repeat(5, minmax(0, 1fr));
+    }
+    .swatch{ padding: clamp(10px, 1.4vh, 12px); }
+    .chip{
+      height: clamp(64px, 10vh, 86px);
+      border-radius:14px;
+    }
+
+    /* keep main actions always visible at bottom */
+    .btn-row.main-actions{
+      margin-top:auto;
+      padding-top: clamp(10px, 1.8vh, 16px);
+      padding-bottom: 0;
+    }
+    .btn{ height: var(--btnH); min-width: clamp(140px, 18vw, 180px); }
+
+    /* When height is small, compress further to guarantee buttons stay visible */
+    @media (max-height: 760px){
+      .topbar{ padding-top:0; }
+      .panel{ padding:14px; }
+      .choices{ gap:10px; }
+      .swatches{ gap:10px; }
+      .chip{ height: 60px; }
+      .btn{ min-width: 130px; }
+      .choice .d{ display:none; } /* hide secondary line to save height */
+    }
+
+    @media (max-width: 980px){
+      .swatches{ grid-template-columns:repeat(2, minmax(0, 1fr)); }
+      /* 10 swatches will become 5 rows; still no scroll thanks to scaled chip height */
+      .chip{ height: clamp(56px, 8vh, 78px); }
+    }
+
+  
+    /* --- Home layout to match fig: right-aligned highlighted title --- */
+    .sr-only{
+      position:absolute !important;
+      width:1px;height:1px;
+      padding:0;margin:-1px;
+      overflow:hidden;clip:rect(0,0,0,0);
+      white-space:nowrap;border:0;
+    }
+    #homePage .panel.center{ text-align:left; } /* we'll control alignment inside */
+    #homePage .home-middle{
+      flex:1 1 auto;
+      min-height:0;
+      display:flex;
+      align-items:center;
+      justify-content:flex-end;
+      padding-right: clamp(10px, 4vw, 48px);
+      padding-left: clamp(10px, 2vw, 24px);
+    }
+    #homePage .home-hero{
+      text-align:right;
+      max-width:min(900px, 92%);
+    }
+    #homePage .hero-line{
+      display:inline-block;
+      background: rgba(230,230,230,.88);
+      box-shadow: 0 6px 14px rgba(0,0,0,.20);
+      border-radius: 6px;
+      padding: clamp(6px, 1vh, 10px) clamp(10px, 1.8vw, 18px);
+      margin: 10px 0;
+    }
+    #homePage .hero-small{
+      font-size: clamp(26px, 4.2vw, 46px);
+      font-weight: 500;
+      letter-spacing: -0.02em;
+    }
+    #homePage .hero-big{
+      font-size: clamp(30px, 4.8vw, 52px);
+      font-weight: 500;
+      letter-spacing: -0.02em;
+    }
+    #homePage .btn-row.main-actions{ justify-content:center; }
+
+  
+/* --- Home page typography tuning (match fig, keep small text) --- */
+#homePage .home-copy{
+  max-width: 520px;
+  margin-left: auto;
+  margin-right: 64px;
+  text-align: left;
+}
+#homePage h1{
+  font-size: clamp(20px, 2.2vw, 26px);
+  font-weight: 500;
+  margin-bottom: 6px;
+  color: #111;
+}
+#homePage h2{
+  font-size: clamp(24px, 2.6vw, 30px);
+  font-weight: 600;
+  line-height: 1.25;
+  margin-bottom: 12px;
+  color: #111;
+}
+#homePage p{
+  font-size: clamp(13px, 1.2vw, 14px);
+  line-height: 1.6;
+  color: #666;
+  max-width: 420px;
+}
+
+
+/* --- Button vertical placement refinement: center the whole stack (no excessive blank area) --- */
+.panel.stack-center{
+  justify-content:center;            /* center content block vertically within panel */
+}
+.panel.stack-center .btn-row.main-actions{
+  margin-top: clamp(18px, 3.2vh, 28px); /* spacing from content, not auto-push */
+  justify-content:center;
+}
+
+
+    /* --- Interaction polish: press "thump" + swatch meta on hover --- */
+    .btn{
+      transform-origin:center;
+    }
+    .btn:active{
+      transform: scale(0.98);
+    }
+    /* If you want persistent selected state to also feel pressed, JS can toggle .is-active */
+    .btn.is-active{
+      transform: scale(0.99);
+    }
+
+    /* Swatch meta: show only on hover/focus (desktop), always show on touch */
+    .swatch .meta{
+      opacity: 0;
+      transform: translateY(6px);
+      transition: opacity .14s ease, transform .14s ease;
+    }
+    .swatch:hover .meta,
+    .swatch:focus-visible .meta{
+      opacity: 1;
+      transform: translateY(0);
+    }
+    @media (hover: none){
+      .swatch .meta{ opacity:1; transform:none; }
+    }
+
+
+    /* --- Locked sizing upgrade: x2 button + x2 color chips; centered labels --- */
+    :root{
+      --btnH: clamp(88px, 11vh, 112px);
+    }
+    .btn{
+      height: var(--btnH) !important;
+      display:flex !important;
+      align-items:center !important;
+      justify-content:center !important;
+      text-align:center !important;
+      line-height:1 !important;
+      padding-left: clamp(18px, 2vw, 22px) !important;
+      padding-right: clamp(18px, 2vw, 22px) !important;
+      border-radius: 16px;
+      box-shadow:
+        0 8px 20px rgba(0,0,0,.12),
+        0 2px 6px rgba(0,0,0,.08);
+    }
+    .btn:hover{
+      transform: translateY(-2px);
+      box-shadow:
+        0 12px 26px rgba(0,0,0,.16),
+        0 4px 10px rgba(0,0,0,.10);
+    }
+    .btn:active{ transform: scale(0.98); }
+
+    .chip{
+      height: clamp(128px, 18vh, 172px) !important;
+      border-radius: 16px;
+    }
+
+    /* keep 10 swatches visible without scrolling on typical desktop heights */
+    @media (max-height: 760px){
+      .chip{ height: clamp(110px, 15vh, 150px) !important; }
+      :root{ --btnH: clamp(76px, 10vh, 96px); }
+    }
+
+
+    /* --- Step1 choice cards: x2 height, centered, blue when selected --- */
+    .choices{
+      align-items: stretch;
+    }
+    .choice{
+      min-height: clamp(140px, 18vh, 172px) !important;
+      padding: clamp(16px, 2.2vh, 22px) clamp(14px, 2vw, 18px) !important;
+      display:flex !important;
+      flex-direction:column !important;
+      justify-content:center !important;
+      align-items:center !important;
+      text-align:center !important;
+
+      border-radius: 18px;
+      background: #fff;
+      box-shadow:
+        0 6px 16px rgba(0,0,0,.06),
+        0 2px 6px rgba(0,0,0,.04);
+      transition:
+        transform .15s ease,
+        box-shadow .15s ease,
+        border-color .15s ease,
+        background .15s ease,
+        color .15s ease;
+    }
+    .choice .t{
+      font-size: clamp(18px, 2.0vw, 22px);
+      font-weight: 600;
+      margin: 0 0 8px 0;
+    }
+    .choice .d{
+      font-size: clamp(13px, 1.2vw, 14px);
+      color:#6b6b6b;
+      margin:0;
+      max-width: 22ch;
+    }
+    .choice:hover{
+      transform: translateY(-2px);
+      box-shadow:
+        0 10px 22px rgba(0,0,0,.10),
+        0 4px 10px rgba(0,0,0,.06);
+    }
+    .choice:active{
+      transform: scale(0.98);
+    }
+    .choice[aria-selected="true"]{
+      border-color: #1F6BFF !important;
+      background: rgba(31,107,255,.06);
+      box-shadow:
+        0 14px 32px rgba(31,107,255,.22),
+        0 6px 16px rgba(0,0,0,.10);
+    }
+    .choice[aria-selected="true"] .t{
+      color:#1F6BFF;
+    }
+
+
+
+    /* --- Puppet component (matches user's puppet style, scoped) --- */
+    .puppet-grid{
+      display:grid;
+      grid-template-columns: 1fr 1fr;
+      gap:14px;
+      margin-top:14px;
+    }
+    .puppet-card{
+      border:1px solid rgba(17,17,17,.14);
+      border-radius:16px;
+      padding:16px;
+      background:#fff;
+      min-width:0;
+    }
+    .puppet-card-title{ font-weight:700; margin-bottom:10px; }
+    .puppet-preview{
+      width:100%;
+      height:220px;
+      border-radius:14px;
+      border:1px solid rgba(0,0,0,.08);
+      display:flex;
+      flex-direction:column;
+      align-items:center;
+      justify-content:center;
+      gap:10px;
+      overflow:hidden;
+      padding:10px;
+    }
+    .puppet-face{
+      width:170px;
+      height:170px;
+      position:relative;
+      border-radius:28px;
+      background: radial-gradient(circle at 20% 10%, rgba(255,255,255,.9), rgba(0,0,0,.03));
+      box-shadow: 0 18px 30px rgba(15, 23, 42, 0.08);
+      border: 1px solid rgba(0,0,0,.08);
+      transform: translateZ(0);
+    }
+    .puppet-neck{
+      position:absolute; left:50%; bottom:-18px; transform:translateX(-50%);
+      width:36px; height:22px; border-radius:16px;
+      background: rgba(0,0,0,.06);
+      border:1px solid rgba(0,0,0,.08);
+    }
+    .puppet-shoulders{
+      position:absolute; left:50%; bottom:-36px; transform:translateX(-50%);
+      width:140px; height:44px; border-radius:999px;
+      background: rgba(0,0,0,.05);
+      border:1px solid rgba(0,0,0,.08);
+      filter: blur(.2px);
+    }
+    .puppet-brows{ position:absolute; top:46px; left:0; right:0; display:flex; justify-content:space-between; padding:0 44px;}
+    .puppet-brow{
+      width:34px; height:8px; border-radius:999px;
+      background: rgba(15,23,42,.75);
+      transform-origin:center;
+      transition: transform .12s ease, border-radius .12s ease;
+    }
+    .puppet-eyes{ position:absolute; top:66px; left:0; right:0; display:flex; justify-content:space-between; padding:0 46px;}
+    .puppet-eye{ width:28px; height:22px; position:relative; }
+    .puppet-eye-open{
+      position:absolute; inset:0;
+      border-radius:999px;
+      border:2px solid rgba(15,23,42,.65);
+      background: rgba(255,255,255,.7);
+    }
+    .puppet-eye-closed{
+      position:absolute; left:2px; right:2px; top:10px; height:4px;
+      border-radius:999px;
+      background: rgba(15,23,42,.65);
+      opacity:0;
+    }
+    .puppet-nose{ position:absolute; top:92px; left:50%; transform:translateX(-50%); width:50px; height:34px; }
+    .puppet-nose-bridge{
+      position:absolute; left:50%; top:0; transform:translateX(-50%);
+      width:8px; height:16px; border-radius:999px;
+      background: rgba(0,0,0,.10);
+    }
+    .puppet-nostrils{ position:absolute; left:0; right:0; bottom:0; display:flex; justify-content:space-between; padding:0 6px;}
+    .puppet-nostril{
+      width:12px; height:10px; border-radius:999px;
+      background: rgba(0,0,0,.18);
+      transform-origin:center;
+      transition: transform .12s ease;
+    }
+    .puppet-mouth{ position:absolute; left:50%; bottom:34px; transform:translateX(-50%); width:88px; height:36px; display:flex; align-items:center; justify-content:center; }
+    .puppet-mouth-closed{
+      width:70%;
+      height:0px;
+      border-top:4px solid rgba(15,23,42,.78);
+      border-radius:999px;
+      transform-origin:center;
+      transition: transform .12s ease;
+    }
+    .puppet-mouth-open{
+      width:60%;
+      height:22px;
+      border-radius: 0 0 999px 999px;
+      border: 2px solid rgba(15,23,42,.55);
+      background: rgba(0,0,0,.06);
+      opacity:0;
+    }
+    .puppet-caption{ font-size:12px; color: var(--muted); text-align:center; }
+    .puppet-controls{ display:grid; gap:10px; }
+    .puppet-field{ display:grid; gap:6px; }
+    .puppet-label{ font-size:12px; color: var(--muted); font-weight:600; }
+    .puppet-options{ display:flex; flex-wrap:wrap; gap:8px; }
+    .puppet-pill{
+      display:inline-flex; align-items:center; gap:8px;
+      padding:8px 12px;
+      border-radius:999px;
+      border:1px solid rgba(0,0,0,.10);
+      background: rgba(0,0,0,.03);
+      cursor:pointer;
+      user-select:none;
+      font-size:12px;
+      color:#111;
+    }
+    .puppet-pill input{ accent-color:#111; }
+    .puppet-pill span{ line-height:1; }
+    .puppet-range{ width:100%; }
+    .puppet-hint{ font-size:12px; color: var(--muted); }
+    @media (max-width: 860px){
+      .puppet-grid{ grid-template-columns: 1fr; }
+      .puppet-preview{ height:240px; }
+    }
+
+
+    /* --- Puppet visual overrides to match user's reference (neutral, minimal) --- */
+    #step2AvatarPage .puppet-preview{
+      border-radius:24px;
+      border:1px solid rgba(17,17,17,.12);
+      background: rgba(0,0,0,.02);
+      height: 320px;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      position:relative;
+      overflow:hidden;
+    }
+    #step2AvatarPage .puppet-preview::before{
+      content:"";
+      width: 260px;
+      height: 260px;
+      border-radius:34px;
+      background: radial-gradient(circle at 50% 30%, rgba(0,0,0,.05), rgba(0,0,0,.015) 55%, rgba(0,0,0,.02));
+      box-shadow: 0 10px 30px rgba(0,0,0,.10);
+      border:1px solid rgba(0,0,0,.10);
+      position:absolute;
+      top: 34px;
+      left: 50%;
+      transform: translateX(-50%);
+    }
+    #step2AvatarPage .puppet-face{
+      width: 220px;
+      height: 220px;
+      position:relative;
+      z-index:1;
+    }
+    #step2AvatarPage .puppet-neck,
+    #step2AvatarPage .puppet-shoulders{ display:none !important; }
+    #step2AvatarPage .puppet-brow{
+      width: 56px;
+      height: 10px;
+      background: rgba(17,17,17,.70);
+      border-radius:999px;
+      box-shadow:none;
+    }
+    #step2AvatarPage .puppet-eye-open{
+      width: 36px;
+      border: 3px solid rgba(17,17,17,.55);
+      border-radius:12px;
+      background: transparent;
+    }
+    #step2AvatarPage .puppet-eye-closed{
+      width: 36px;
+      height: 10px;
+      border-bottom: 3px solid rgba(17,17,17,.55);
+      border-radius: 0 0 999px 999px;
+      background: transparent;
+    }
+    #step2AvatarPage .puppet-nose-bridge{
+      width: 12px;
+      height: 48px;
+      border-radius:999px;
+      background: rgba(17,17,17,.12);
+      filter: blur(.1px);
+    }
+    #step2AvatarPage .puppet-mouth-closed{
+      background: rgba(17,17,17,.55);
+    }
+    #step2AvatarPage .puppet-mouth-open{
+      border: 3px solid rgba(17,17,17,.55);
+      background: transparent;
+    }
+    #step2AvatarPage .puppet-caption{
+      position:absolute;
+      z-index:2;
+      bottom: 28px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 300px;
+      text-align:center;
+      font-size:14px;
+      color: rgba(17,17,17,.55);
+      padding: 10px 14px;
+      border-radius:999px;
+      background: rgba(255,255,255,.65);
+      border:1px solid rgba(0,0,0,.10);
+      backdrop-filter: blur(6px);
+    }
+    #step2AvatarPage .puppet-card-title{ font-size:20px; font-weight:800; }
+    #step2AvatarPage .puppet-pill{
+      background:#fff;
+      border:1px solid rgba(0,0,0,.14);
+      padding:10px 14px;
+      font-size:13px;
+    }
+    #step2AvatarPage .puppet-pill input{ accent-color:#111; }
+    #step2AvatarPage .puppet-range{ accent-color: #F2C14E; }
+</style>
+</head>
+
+<body>
+  <div class="wrap">
+    <div class="notebook" role="application" aria-label="LET Lab notebook interface">
+
+      <aside class="spine" aria-hidden="true">
+        <div class="spiral">
+          <div class="coil"></div><div class="coil"></div><div class="coil"></div><div class="coil"></div>
+          <div class="coil"></div><div class="coil"></div><div class="coil"></div><div class="coil"></div>
+          <div class="coil"></div><div class="coil"></div><div class="coil"></div><div class="coil"></div>
+          <div class="coil"></div><div class="coil"></div><div class="coil"></div><div class="coil"></div>
+          <div class="coil"></div><div class="coil"></div><div class="coil"></div><div class="coil"></div>
+        
+          <div class="coil"></div>
+          <div class="coil"></div>
+          <div class="coil"></div>
+          <div class="coil"></div>
+          <div class="coil"></div>
+          <div class="coil"></div>
+          <div class="coil"></div>
+          <div class="coil"></div>
+          <div class="coil"></div>
+          <div class="coil"></div>
+          <div class="coil"></div>
+          <div class="coil"></div>
+          <div class="coil"></div>
+          <div class="coil"></div>
+</div>
+      </aside>
+
+      <main class="page">
+        <div class="grid" aria-hidden="true"></div>
+
+        <div id="bookStage" class="book-stage">
+
+          <!-- Step 0 -->
+          <section id="homePage" class="step-page is-active" aria-labelledby="homeTitle">
+            <div class="topbar">
+              <div class="brand"><b>LET Lab</b><span>Emotional Typography System</span></div>
+              <div class="stepchip">Step 0 · Intro</div>
+            </div>
+
+            <div class="panel center stack-center">
+              
+              <h1 id="homeTitle" class="sr-only">LET Lab intro</h1>
+
+              <div class="home-middle">
+                <div class="home-hero" aria-hidden="false">
+                  <div class="hero-line hero-small"><span>Three steps</span></div>
+                  <div class="hero-line hero-big"><span>Customize your exclusive mood font</span></div>
+                </div>
+              </div>
+
+
+              <div class="btn-row main-actions">
+                <button class="btn primary" id="startBtn">Start</button>
+                <button class="btn ghost" id="resetAllBtn">Reset</button>
+              </div>
+            </div>
+
+            <svg class="page-corner" viewBox="0 0 120 120" aria-hidden="true">
+              <defs>
+                <linearGradient id="gCurl0" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0" stop-color="rgba(0,0,0,.06)"/>
+                  <stop offset="0.55" stop-color="rgba(0,0,0,.16)"/>
+                  <stop offset="1" stop-color="rgba(0,0,0,.03)"/>
+                </linearGradient>
+              </defs>
+              <path d="M120 0v120H0c52-10 78-36 92-62C107 30 113 14 120 0Z" fill="url(#gCurl0)"/>
+              <path d="M120 0v120H78c18-12 28-26 34-44 5-16 7-38 8-76Z" fill="rgba(255,255,255,.55)"/>
+            </svg>
+          </section>
+
+          <!-- Step 1 -->
+          <section id="step1Page" class="step-page" aria-labelledby="s1Title">
+            <div class="topbar">
+              <div class="brand"><b>LET Lab</b><span>Notebook Mode</span></div>
+              <div class="stepchip">Step 1 · Direction</div>
+            </div>
+
+            <div class="panel grow center stack-center">
+              <h2 id="s1Title">Choose your emotional direction.</h2>
+              <p>Select one option. Then click <b>Confirm</b>.</p>
+
+              <div class="choices" id="emotionChoices" role="listbox" aria-label="Emotion direction">
+                <button class="choice" type="button" data-value="positive" aria-selected="false">
+                  <div class="t">Positive</div><div class="d">Lift · warmth · clarity</div>
+                </button>
+                <button class="choice" type="button" data-value="neutral" aria-selected="false">
+                  <div class="t">Neutral</div><div class="d">Balance · calm · distance</div>
+                </button>
+                <button class="choice" type="button" data-value="negative" aria-selected="false">
+                  <div class="t">Negative</div><div class="d">Pressure · rupture · gravity</div>
+                </button>
+                <button class="choice" type="button" data-value="unknown" aria-selected="false">
+                  <div class="t">I don't know</div><div class="d">Use expression first</div>
+                </button>
+              </div>
+
+              <div class="btn-row main-actions">
+                <button class="btn ghost" id="backToHome">Back</button>
+                <button class="btn primary" id="confirmStep1" disabled>Confirm</button>
+              </div>
+            </div>
+
+            <svg class="page-corner" viewBox="0 0 120 120" aria-hidden="true">
+              <path d="M120 0v120H0c52-10 78-36 92-62C107 30 113 14 120 0Z" fill="rgba(0,0,0,.10)"/>
+              <path d="M120 0v120H78c18-12 28-26 34-44 5-16 7-38 8-76Z" fill="rgba(255,255,255,.55)"/>
+            </svg>
+          </section>
+
+          <!-- Step 2A Color -->
+          <section id="step2ColorPage" class="step-page" aria-labelledby="s2cTitle">
+            <div class="topbar">
+              <div class="brand"><b>LET Lab</b><span>Notebook Mode</span></div>
+              <div class="stepchip">Step 2 · Color</div>
+            </div>
+
+            <div class="panel grow center stack-center">
+              <h2 id="s2cTitle">Pick a color tone.</h2>
+              <p>Choose one swatch. Confirm to continue.</p>
+
+              <div class="swatches" id="colorSwatches" role="listbox" aria-label="Color swatches"></div>
+
+              <div class="btn-row main-actions">
+                <button class="btn ghost" id="backToStep1_fromColor">Back</button>
+                <button class="btn primary" id="confirmStep2Color" disabled>Confirm</button>
+              </div>
+            </div>
+
+            <svg class="page-corner" viewBox="0 0 120 120" aria-hidden="true">
+              <path d="M120 0v120H0c52-10 78-36 92-62C107 30 113 14 120 0Z" fill="rgba(0,0,0,.10)"/>
+              <path d="M120 0v120H78c18-12 28-26 34-44 5-16 7-38 8-76Z" fill="rgba(255,255,255,.55)"/>
+            </svg>
+          </section>
+
+          <!-- Step 2B Expression -->
+          <section id="step2AvatarPage" class="step-page" aria-labelledby="s2aTitle">
+            <div class="topbar">
+              <div class="brand"><b>LET Lab</b><span>Notebook Mode</span></div>
+              <div class="stepchip">Step 2 · Expression</div>
+            </div>
+
+            <div class="panel grow">
+              <h2 id="s2aTitle">Adjust expression.</h2>
+              <p>These sliders now feed the renderer (curve/openness/smile).</p>
+
+              <div style="display:grid; grid-template-columns: 1fr 1fr; gap:14px; margin-top:14px;">
+                <div class="puppet-grid">
+                  <div class="puppet-card">
+                    <div class="puppet-card-title">Face Panel</div>
+
+                    <div class="puppet-preview">
+                      <div class="puppet-face" aria-label="Puppet face preview">
+                        <div class="puppet-neck"></div>
+                        <div class="puppet-shoulders"></div>
+
+                        <div class="puppet-brows">
+                          <div class="puppet-brow left"></div>
+                          <div class="puppet-brow right"></div>
+                        </div>
+
+                        <div class="puppet-eyes">
+                          <div class="puppet-eye">
+                            <div class="puppet-eye-open"></div>
+                            <div class="puppet-eye-closed"></div>
+                          </div>
+                          <div class="puppet-eye">
+                            <div class="puppet-eye-open"></div>
+                            <div class="puppet-eye-closed"></div>
+                          </div>
+                        </div>
+
+                        <div class="puppet-nose">
+                          <div class="puppet-nose-bridge"></div>
+                          <div class="puppet-nostrils">
+                            <div class="puppet-nostril left"></div>
+                            <div class="puppet-nostril right"></div>
+                          </div>
+                        </div>
+
+                        <div class="puppet-mouth" id="puppetMouthBox">
+                          <div class="puppet-mouth-closed" id="puppetMouthClosed"></div>
+                          <div class="puppet-mouth-open" id="puppetMouthOpen"></div>
+                        </div>
+                      </div>
+                      <div class="puppet-caption">Adjust the controls to shape an expression.</div>
+                    </div>
+                  </div>
+
+                  <div class="puppet-card">
+                    <div class="puppet-card-title">Control Panel</div>
+
+                    <form class="puppet-controls" onsubmit="return false;">
+                      <div class="puppet-field">
+                        <div class="puppet-label">Eyebrow Style</div>
+                        <div class="puppet-options" id="puppetBrowOptions">
+                          <label class="puppet-pill"><input type="radio" name="puppetBrow" value="flat" checked><span>Flat</span></label>
+                          <label class="puppet-pill"><input type="radio" name="puppetBrow" value="curve"><span>Curved</span></label>
+                          <label class="puppet-pill"><input type="radio" name="puppetBrow" value="innerUp"><span>Inner raise</span></label>
+                          <label class="puppet-pill"><input type="radio" name="puppetBrow" value="outerUp"><span>Outer raise</span></label>
+                        </div>
+                      </div>
+
+                      <div class="puppet-field">
+                        <div class="puppet-label">Eye State</div>
+                        <div class="puppet-options" id="puppetEyeStateOptions">
+                          <label class="puppet-pill"><input type="radio" name="puppetEyeState" value="open" checked><span>Open</span></label>
+                          <label class="puppet-pill"><input type="radio" name="puppetEyeState" value="closed"><span>Closed</span></label>
+                        </div>
+                      </div>
+
+                      <div class="puppet-field" id="wrapEyeOpenSize">
+                        <div class="puppet-label">Eye Open Size</div>
+                        <input id="puppetEyeOpenSize" class="puppet-range" type="range" min="10" max="90" value="40">
+                        <div class="puppet-hint">Controls openness when eyes are open.</div>
+                      </div>
+
+                      <div class="puppet-field" id="wrapEyeCurve">
+                        <div class="puppet-label">Eye Curve</div>
+                        <input id="puppetEyeCurve" class="puppet-range" type="range" min="-100" max="100" value="0">
+                        <div class="puppet-hint">Positive = upturned, negative = downturned.</div>
+                      </div>
+
+                      <div class="puppet-field">
+                        <div class="puppet-label">Nose Variation</div>
+                        <div class="puppet-options" id="puppetNoseOptions">
+                          <label class="puppet-pill"><input type="radio" name="puppetNose" value="normal" checked><span>Default</span></label>
+                          <label class="puppet-pill"><input type="radio" name="puppetNose" value="flare"><span>Bigger</span></label>
+                          <label class="puppet-pill"><input type="radio" name="puppetNose" value="shrink"><span>Smaller</span></label>
+                        </div>
+                      </div>
+
+                      <div class="puppet-field">
+                        <div class="puppet-label">Mouth Form</div>
+                        <div class="puppet-options" id="puppetMouthFormOptions">
+                          <label class="puppet-pill"><input type="radio" name="puppetMouthForm" value="closed" checked><span>Close</span></label>
+                          <label class="puppet-pill"><input type="radio" name="puppetMouthForm" value="open"><span>Open</span></label>
+                        </div>
+                      </div>
+
+                      <div class="puppet-field">
+                        <div class="puppet-label">Curve / Intensity</div>
+                        <input id="puppetMouthCurve" class="puppet-range" type="range" min="-100" max="100" value="0">
+                        <div class="puppet-hint">Closed: smile vs. frown. Open: mouth size.</div>
+                      </div>
+
+                      <div class="btn-row" style="margin-top:14px; flex-wrap:wrap;">
+                        <button class="btn ghost" id="puppetReset" type="button">Reset</button>
+                        <button class="btn ghost" id="puppetGenerate" type="button">Generate result</button>
+                      </div>
+                    </form>
+                  </div>
+                </div>
+</div>
+
+              <div class="btn-row main-actions">
+                <button class="btn ghost" id="backToStep1_fromAvatar">Back</button>
+                <button class="btn primary" id="confirmStep2Avatar">Confirm</button>
+              </div>
+            </div>
+
+            <svg class="page-corner" viewBox="0 0 120 120" aria-hidden="true">
+              <path d="M120 0v120H0c52-10 78-36 92-62C107 30 113 14 120 0Z" fill="rgba(0,0,0,.10)"/>
+              <path d="M120 0v120H78c18-12 28-26 34-44 5-16 7-38 8-76Z" fill="rgba(255,255,255,.55)"/>
+            </svg>
+          </section>
+
+          
+          <!-- Step 3 Material -->
+          <section id="step3MaterialPage" class="step-page" aria-labelledby="s3mTitle">
+            <div class="topbar">
+              <div class="brand"><b>LET Lab</b><span>Notebook Mode</span></div>
+              <div class="stepchip">Step 3 · Material</div>
+            </div>
+
+            <div class="panel grow center stack-center">
+              <h2 id="s3mTitle">Choose a typographic material.</h2>
+              <p>Select one option. Then click <b>Confirm</b>.</p>
+
+              <div class="choices" id="materialChoices" role="listbox" aria-label="Material choices"></div>
+
+              <div class="btn-row main-actions">
+                <button class="btn ghost" id="backToStep2_fromMaterial">Back</button>
+                <button class="btn primary" id="confirmMaterial" disabled>Confirm</button>
+              </div>
+            </div>
+
+            <svg class="page-corner" viewBox="0 0 120 120" aria-hidden="true">
+              <path d="M120 0v120H0c52-10 78-36 92-62C107 30 113 14 120 0Z" fill="rgba(0,0,0,.10)"/>
+              <path d="M120 0v120H78c18-12 28-26 34-44 5-16 7-38 8-76Z" fill="rgba(255,255,255,.55)"/>
+            </svg>
+          </section>
+
+<!-- Step 4 Output -->
+          <section id="step4Page" class="step-page" aria-labelledby="s4Title">
+            <div class="topbar">
+              <div class="brand"><b>LET Lab</b><span>Notebook Mode</span></div>
+              <div class="stepchip">Step 4 · Output</div>
+            </div>
+
+            <div class="panel grow center">
+              <h2 id="s4Title">Rendered output.</h2>
+              <p id="summaryLine">Your selections will appear here.</p>
+
+              <div class="previewWrap">
+                <div class="previewTop">
+                  <div class="badge" id="renderBadge">Canvas · 1200×520</div>
+                  <div class="badge" id="seedBadge">Seed: —</div>
+                </div>
+                <canvas id="previewCanvas" width="1200" height="520"></canvas>
+                <div class="hint" style="margin-top:10px;">
+                  Tip: Change Step 1 / Step 2, then click <b>Render</b> again.
+                </div>
+              </div>
+
+              <div class="btn-row main-actions">
+                <button class="btn ghost" id="resetToStep1">Reset</button>
+                <button class="btn ghost" id="backToStep2">Back</button>
+                <button class="btn ghost" id="renderBtn">Render</button>
+                <button class="btn primary" id="downloadBtn">Download PNG</button>
+              </div>
+            </div>
+
+            <svg class="page-corner" viewBox="0 0 120 120" aria-hidden="true">
+              <path d="M120 0v120H0c52-10 78-36 92-62C107 30 113 14 120 0Z" fill="rgba(0,0,0,.10)"/>
+              <path d="M120 0v120H78c18-12 28-26 34-44 5-16 7-38 8-76Z" fill="rgba(255,255,255,.55)"/>
+            </svg>
+          </section>
+
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script>
+    // ---------- Flip navigation ----------
+    function goPage(nextId){
+      const current = document.querySelector(".step-page.is-active");
+      const next = document.getElementById(nextId);
+      if(!next || next === current) return;
+      if(current){
+        current.classList.remove("is-active");
+        current.classList.add("is-leaving");
+        setTimeout(()=> current.classList.remove("is-leaving"), 460);
+      }
+      next.classList.add("is-active");
+    }
+
+    // ---------- State ----------
+    const state = {
+      direction: null,         // positive|neutral|negative|unknown
+      color: null,             // swatch obj
+      expr: { brow:0, eye:6, smile:10 },
+      material: null,          // material id
+      text: "Lichen’s Emotional Typography Lab",
+      seed: Math.floor(Math.random()*1e9),
+      lastStep2: null
+    };
+
+    // ---------- Step 0 ----------
+    document.getElementById("startBtn").addEventListener("click", ()=> goPage("step1Page"));
+    document.getElementById("resetAllBtn").addEventListener("click", resetAll);
+    document.getElementById("backToHome").addEventListener("click", ()=> goPage("homePage"));
+
+    function resetAll(){
+      state.direction = null;
+      state.color = null;
+      state.expr = { brow:0, eye:6, smile:10 };
+      state.text = "Lichen’s Emotional Typography Lab";
+      state.material = null;
+      state.seed = Math.floor(Math.random()*1e9);
+      state.lastStep2 = null;
+
+      // reset UI
+      document.querySelectorAll("#emotionChoices .choice").forEach(b=> b.setAttribute("aria-selected","false"));
+      document.getElementById("confirmStep1").disabled = true;
+
+      document.querySelectorAll("#colorSwatches .swatch").forEach(s=> s.setAttribute("aria-selected","false"));
+      document.getElementById("confirmStep2Color").disabled = true;
+
+      document.querySelectorAll("#materialChoices .choice").forEach(b=> b.setAttribute("aria-selected","false"));
+      const _cm = document.getElementById("confirmMaterial"); if(_cm) _cm.disabled = true;
+
+      browRange.value = 0; eyeRange.value = 6; smileRange.value = 10;
+      applyFace();
+
+      document.getElementById("summaryLine").textContent = "Your selections will appear here.";
+      document.getElementById("seedBadge").textContent = "Seed: —";
+
+      goPage("homePage");
+    }
+
+    // ---------- Step 1 selection gating ----------
+    const confirmStep1 = document.getElementById("confirmStep1");
+    document.querySelectorAll("#emotionChoices .choice").forEach(btn=>{
+      btn.addEventListener("click", ()=>{
+        document.querySelectorAll("#emotionChoices .choice").forEach(b=> b.setAttribute("aria-selected","false"));
+        btn.setAttribute("aria-selected","true");
+        state.direction = btn.dataset.value;
+        confirmStep1.disabled = false;
+      });
+    });
+
+    confirmStep1.addEventListener("click", ()=>{
+      if(!state.direction) return;
+      if(state.direction === "unknown"){
+        state.lastStep2 = "step2AvatarPage";
+        goPage("step2AvatarPage");
+      }else{
+        state.lastStep2 = "step2ColorPage";
+        renderColorSwatchesByDirection(state.direction);
+        goPage("step2ColorPage");
+      }
+    });
+
+    // ---------- Step 2A colors (by direction) ----------
+    const POSITIVE_COLORS = [
+      "#E7CFCF", "#E9E1B9", "#E6C7BA", "#CFE3EE", "#DDEBDD",
+      "#EEE9DF", "#E6D6EE", "#E7F0C9", "#EAD6DF", "#DCEAF3"
+    ];
+    const NEGATIVE_COLORS = [
+      "#2B2B2B", /* deep charcoal */
+      "#3A3F46", /* cold slate */
+      "#243449", /* deep steel blue */
+      "#2D3B33", /* deep forest */
+      "#4A2B33", /* muted wine */
+      "#1E2A3A", /* midnight blue */
+      "#4B3B52", /* dark muted purple */
+      "#4A3A2D", /* dark umber */
+      "#5A2E2E", /* dried blood */
+      "#2F2E3B"  /* ink purple */
+    ];
+    const NEUTRAL_COLORS = [
+      "#E1E1E1", /* light gray */
+      "#D4D4D4", /* mid light */
+      "#C6C6C6", /* mid */
+      "#B7B7B7", /* mid dark */
+      "#A8A8A8", /* dark */
+      "#D8DDE2", /* cool gray */
+      "#DCD6CF", /* warm gray */
+      "#D1D8D5", /* greenish gray */
+      "#D8D2CC", /* beige gray */
+      "#C9CED4"  /* blue gray */
+    ];
+
+    const COLOR_GROUPS = {
+      positive: POSITIVE_COLORS,
+      negative: NEGATIVE_COLORS,
+      neutral:  NEUTRAL_COLORS
+    };
+    // ---------- Step 3 Material (8 per path, no repeats across paths) ----------
+    const MATERIAL_GROUPS = {
+      positive: [
+        { id:"pos_airExpanded",   t:"Air-Expanded",        d:"Lifted · airy · open",           mods:{ tracking: 2, wave: 1.4, jitter: 0.2, grain:-0.02, shadow:-0.04 } },
+        { id:"pos_softBloom",     t:"Soft-Bloom",          d:"Glow · soft edge · bloom",       mods:{ grain: -0.04, shadow: 0.08, stroke: 0.0 } },
+        { id:"pos_elasticStretch",t:"Elastic-Stretch",     d:"Breathing · stretch · elastic",  mods:{ wave: 1.0, jitter: 0.6 } },
+        { id:"pos_floatingWave",  t:"Floating-Wave",       d:"Rhythm · float · gentle wave",   mods:{ wave: 2.0, jitter: 0.3 } },
+        { id:"pos_featherEdge",   t:"Feathered-Edge",      d:"Feather · soft tear · smooth",   mods:{ grain: 0.02, slice: 0.12, jitter: 0.2 } },
+        { id:"pos_warmDiffusion", t:"Warm-Diffusion",      d:"Diffuse · airy blur · spread",   mods:{ grain: 0.04, shadow: 0.06 } },
+        { id:"pos_liftedShadow",  t:"Lifted-Shadow",       d:"Raised · light · hovering",      mods:{ shadow: 0.14 } },
+        { id:"pos_gentleDrift",   t:"Gentle-Drift",        d:"Drift · offset · calm motion",   mods:{ jitter: 0.8, wave: 0.6 } }
+      ],
+      neutral: [
+        { id:"neu_axisAligned",    t:"Axis-Aligned",        d:"Grid · aligned · disciplined",   mods:{ jitter: -2.0, wave: -2.0, slice: -2.0, grain:-0.06, shadow:-0.20 } },
+        { id:"neu_balancedWeight", t:"Balanced-Weight",     d:"Even · stable · uniform",       mods:{ stroke: 0.4, shadow:-0.08 } },
+        { id:"neu_controlSpacing", t:"Controlled-Spacing",  d:"Spacing locked · measured",     mods:{ tracking: 3, jitter:-1.0 } },
+        { id:"neu_flatSurface",    t:"Flat-Surface",        d:"No depth · no drama",           mods:{ shadow:-0.30, grain:-0.05, stroke: 0.2 } },
+        { id:"neu_measuredCurve",  t:"Measured-Curve",      d:"Curves standardized · calm",     mods:{ wave:-0.8, jitter:-0.6 } },
+        { id:"neu_lowContrast",    t:"Low-Contrast Body",   d:"Muted contrast · quiet",        mods:{ shadow:-0.12, grain:-0.02 } },
+        { id:"neu_mutedOpacity",   t:"Muted-Opacity",       d:"Distant · softened presence",   mods:{ shadow:-0.10 } },
+        { id:"neu_staticBaseline", t:"Static-Baseline",     d:"Still · no swing · neutral",     mods:{ wave:-1.2, jitter:-0.8 } }
+      ],
+      negative: [
+        { id:"neg_fractureSlice",  t:"Fractured-Slice",     d:"Cut · split · displaced",       mods:{ slice: 2.4, jitter: 1.2, stroke: 0.8 } },
+        { id:"neg_crackedStroke",  t:"Cracked-Stroke",      d:"Crack · break · interrupted",   mods:{ slice: 1.6, grain: 0.10, stroke: 1.0 } },
+        { id:"neg_compressCollapse",t:"Compression-Collapse",d:"Pressure · collapse · crush",  mods:{ tracking: -2, jitter: 1.0, shadow: 0.10 } },
+        { id:"neg_jaggedEdge",     t:"Jagged-Edge",         d:"Sharp · hostile · jagged",      mods:{ stroke: 1.6, jitter: 1.6, grain: 0.06 } },
+        { id:"neg_displacedLayer", t:"Displaced-Layer",     d:"Echo · offset · layered",       mods:{ jitter: 2.2, shadow: 0.18 } },
+        { id:"neg_tensionWarp",    t:"Tension-Warp",        d:"Warp · tension · pull",         mods:{ wave: 1.2, jitter: 1.8 } },
+        { id:"neg_noiseErosion",   t:"Noise-Erosion",       d:"Erode · noise · decay",         mods:{ grain: 0.20, shadow: 0.06 } },
+        { id:"neg_breakThreshold", t:"Break-Threshold",     d:"Near collapse · unstable",      mods:{ slice: 2.0, jitter: 2.0, stroke: 1.2, shadow: 0.20 } }
+      ],
+      unknown: [
+        { id:"unk_probe",          t:"Probe",               d:"Search · uncertain · probing",  mods:{ jitter: 1.0, wave: 0.8, slice: 0.6 } },
+        { id:"unk_glitchSoft",     t:"Glitch-Soft",         d:"Glitch · soft · unstable",      mods:{ slice: 1.0, grain: 0.10 } },
+        { id:"unk_hollow",         t:"Hollow",              d:"Empty · distant · hollow",      mods:{ stroke: 1.4, shadow:-0.06, grain:-0.02 } },
+        { id:"unk_sway",           t:"Sway",                d:"Sway · drifting · undecided",   mods:{ wave: 1.6, jitter: 0.8 } },
+        { id:"unk_flicker",        t:"Flicker",             d:"Flicker · fragile · thin",      mods:{ grain: 0.12, shadow: 0.08 } },
+        { id:"unk_splitHint",      t:"Split-Hint",          d:"Hinted split · mild tear",      mods:{ slice: 0.9, jitter: 0.7 } },
+        { id:"unk_weightShift",    t:"Weight-Shift",        d:"Weight shifts · unsettled",     mods:{ shadow: 0.10, stroke: 0.6 } },
+        { id:"unk_tremor",         t:"Tremor",              d:"Small tremor · nervous",        mods:{ jitter: 1.4, grain: 0.06 } }
+      ]
+    };
+
+    const materialWrap = document.getElementById("materialChoices");
+    const confirmMaterialBtn = document.getElementById("confirmMaterial");
+
+    function renderMaterialChoicesByDirection(direction){
+      if(!materialWrap) return;
+      materialWrap.innerHTML = "";
+      if(confirmMaterialBtn) confirmMaterialBtn.disabled = true;
+      state.material = null;
+
+      const key = MATERIAL_GROUPS[direction] ? direction : (direction === "unknown" ? "unknown" : "neutral");
+      const list = MATERIAL_GROUPS[key];
+
+      list.forEach((m)=>{
+        const btn = document.createElement("button");
+        btn.type="button";
+        btn.className="choice";
+        btn.setAttribute("aria-selected","false");
+        btn.dataset.mid = m.id;
+        btn.innerHTML = `<div class="t">${m.t}</div><div class="d">${m.d}</div>`;
+
+        btn.addEventListener("click", ()=>{
+          document.querySelectorAll("#materialChoices .choice").forEach(b=> b.setAttribute("aria-selected","false"));
+          btn.setAttribute("aria-selected","true");
+          state.material = m;
+          if(confirmMaterialBtn) confirmMaterialBtn.disabled = false;
+        });
+
+        materialWrap.appendChild(btn);
+      });
+    }
+
+
+
+    const swatchWrap = document.getElementById("colorSwatches");
+    const confirmStep2Color = document.getElementById("confirmStep2Color");
+
+    function swatchBackground(hex){
+      // mimic your soft blurred tone card style (no images)
+      return `
+        radial-gradient(circle at 28% 26%,
+          rgba(255,255,255,.55),
+          rgba(0,0,0,.10)),
+        linear-gradient(135deg,
+          ${hex},
+          rgba(0,0,0,.16))
+      `;
+    }
+
+    function renderColorSwatchesByDirection(direction){
+      swatchWrap.innerHTML = "";
+      confirmStep2Color.disabled = true;
+      state.color = null;
+
+      const colors = COLOR_GROUPS[direction] || COLOR_GROUPS.neutral;
+
+      colors.forEach((hex, i)=>{
+        const btn = document.createElement("button");
+        btn.type="button";
+        btn.className="swatch";
+        btn.setAttribute("aria-selected","false");
+        btn.dataset.hex = hex;
+
+        btn.innerHTML = `
+          <div class="chip" style="background:${swatchBackground(hex)};"></div>
+          <div class="meta"><span>Tone ${String(i+1).padStart(2,"0")}</span><span>${hex}</span></div>
+        `;
+
+        btn.addEventListener("click", ()=>{
+          document.querySelectorAll("#colorSwatches .swatch").forEach(s=> s.setAttribute("aria-selected","false"));
+          btn.setAttribute("aria-selected","true");
+          state.color = { name:`Tone ${i+1}`, hex };
+          confirmStep2Color.disabled = false;
+        });
+
+        swatchWrap.appendChild(btn);
+      });
+    }
+
+    document.getElementById("backToStep1_fromColor").addEventListener("click", ()=> goPage("step1Page"));
+    confirmStep2Color.addEventListener("click", ()=>{
+      state.lastStep2 = "step2ColorPage";
+      fillSummaryAndGoStep3();
+    });
+
+    // ---------- Step 2B expression (feeds renderer) ----------
+    
+    // ---------- Puppet (Expression) : only used when user selects "I don't know" ----------
+    const puppet = {
+      brow: "flat",         // flat | curve | innerUp | outerUp
+      eyeState: "open",     // open | closed
+      eyeOpenSize: 10,      // 0..18
+      eyeCurve: 0,          // -100..100
+      nose: "normal",       // normal | flare | shrink
+      mouthState: "closed", // closed | open
+      mouthCurve: 0         // -100..100
+    };
+
+    // Face element refs (inside Step 2 Expression)
+    const browLeft  = document.querySelector(".puppet-brow.left");
+    const browRight = document.querySelector(".puppet-brow.right");
+    const eyeOpens  = document.querySelectorAll(".puppet-eye-open");
+    const eyeCloseds= document.querySelectorAll(".puppet-eye-closed");
+    const nostrils  = document.querySelectorAll(".puppet-nostril");
+    const mouthClosedEl = document.getElementById("puppetMouthClosed");
+    const mouthOpenEl   = document.getElementById("puppetMouthOpen");
+
+    function clamp(n, a, b){ return Math.max(a, Math.min(b, n)); }
+
+    function applyPuppetFace(){
+      if(!browLeft || !browRight) return;
+
+      // Brows: thickness + tilt based on style
+      let tiltL = 0, tiltR = 0, lift = 0, curve = 0;
+      if(puppet.brow === "flat"){ tiltL = 0; tiltR = 0; lift = 0; curve = 0; }
+      if(puppet.brow === "curve"){ tiltL = -8; tiltR = 8; lift = 0; curve = 1; }
+      if(puppet.brow === "innerUp"){ tiltL = 14; tiltR = -14; lift = -4; curve = 0; }
+      if(puppet.brow === "outerUp"){ tiltL = -14; tiltR = 14; lift = -4; curve = 0; }
+
+      browLeft.style.transform  = `translateY(${lift}px) rotate(${tiltL}deg)`;
+      browRight.style.transform = `translateY(${lift}px) rotate(${tiltR}deg)`;
+      browLeft.style.borderRadius  = curve ? "999px" : "999px";
+      browRight.style.borderRadius = curve ? "999px" : "999px";
+
+      // Eyes
+      if(puppet.eyeState === "open"){
+        eyeOpens.forEach(el=>{
+          el.style.display="block";
+          el.style.height = `${clamp(puppet.eyeOpenSize,0,18) + 6}px`;
+        });
+        eyeCloseds.forEach(el=> el.style.display="none");
+      }else{
+        eyeOpens.forEach(el=> el.style.display="none");
+        eyeCloseds.forEach(el=>{
+          el.style.display="block";
+          const v = clamp(puppet.eyeCurve,-100,100); // up = positive
+          el.style.borderBottomLeftRadius  = `${40 + v/2}px`;
+          el.style.borderBottomRightRadius = `${40 + v/2}px`;
+        });
+      }
+
+      // Nose (nostril flare)
+      let nost = 10;
+      if(puppet.nose === "flare") nost = 18;
+      if(puppet.nose === "shrink") nost = 6;
+      nostrils.forEach(el=>{
+        el.style.width = `${nost}px`;
+        el.style.height = `${Math.max(5, nost/2)}px`;
+        el.style.opacity = puppet.nose === "flare" ? "0.95" : "0.7";
+      });
+
+      // Mouth
+      if(puppet.mouthState === "open"){
+        mouthClosedEl.style.display="none";
+        mouthOpenEl.style.display="block";
+        const v = clamp(puppet.mouthCurve,-100,100);
+        const w = 46 + Math.abs(v)/6;
+        const h = 14 + Math.abs(v)/8;
+        mouthOpenEl.style.width = `${w}px`;
+        mouthOpenEl.style.height = `${h}px`;
+        mouthOpenEl.style.borderRadius = "999px";
+      }else{
+        mouthOpenEl.style.display="none";
+        mouthClosedEl.style.display="block";
+        const v = clamp(puppet.mouthCurve,-100,100); // up = positive, down = negative
+        // use border radius + slight rotate to imply smile/frown
+        mouthClosedEl.style.width = "56px";
+        mouthClosedEl.style.height = "10px";
+        mouthClosedEl.style.borderRadius = v >= 0 ? "0 0 999px 999px" : "999px 999px 0 0";
+        mouthClosedEl.style.transform = `rotate(${v/18}deg)`;
+      }
+    }
+
+    function syncPuppetFromInputs(){
+      const brow = document.querySelector('input[name="puppetBrow"]:checked');
+      const eye  = document.querySelector('input[name="puppetEyeState"]:checked');
+      const nose = document.querySelector('input[name="puppetNose"]:checked');
+      const mouth= document.querySelector('input[name="puppetMouthState"]:checked');
+
+      puppet.brow = brow ? brow.value : puppet.brow;
+      puppet.eyeState = eye ? eye.value : puppet.eyeState;
+      puppet.nose = nose ? nose.value : puppet.nose;
+      puppet.mouthState = mouth ? mouth.value : puppet.mouthState;
+
+      const eyeOpenSize = document.getElementById("puppetEyeOpenSize");
+      const eyeCurve = document.getElementById("puppetEyeCurve");
+      const mouthCurve = document.getElementById("puppetMouthCurve");
+
+      if(eyeOpenSize) puppet.eyeOpenSize = parseInt(eyeOpenSize.value,10);
+      if(eyeCurve)    puppet.eyeCurve = parseInt(eyeCurve.value,10);
+      if(mouthCurve)  puppet.mouthCurve = parseInt(mouthCurve.value,10);
+
+      // Show/hide relevant sliders (still keeps layout consistent)
+      const wrapOpen = document.getElementById("wrapEyeOpenSize");
+      const wrapCurve= document.getElementById("wrapEyeCurve");
+      if(wrapOpen && wrapCurve){
+        wrapOpen.style.display = (puppet.eyeState==="open") ? "grid" : "none";
+        wrapCurve.style.display = (puppet.eyeState==="closed") ? "grid" : "none";
+      }
+    }
+
+    // Map puppet -> numeric renderer params
+    function puppetToParams(){
+      let brow = 0;
+      if(puppet.brow === "innerUp") brow = 10;
+      if(puppet.brow === "outerUp") brow = 8;
+      if(puppet.brow === "curve") brow = -6;
+      if(puppet.brow === "flat") brow = 0;
+
+      let eye = clamp(puppet.eyeOpenSize,0,18);
+      if(puppet.eyeState === "closed") eye = 1;
+
+      // mouthCurve: -100..100 -> smile -18..18
+      let smile = clamp(puppet.mouthCurve,-100,100) / 5.5;
+      if(puppet.mouthState === "open"){
+        // open mouth tends to increase intensity (more negative if curve is negative)
+        smile *= 0.8;
+      }
+      return { brow, eye, smile };
+    }
+
+    // Listen to all puppet inputs
+    document.querySelectorAll('#step2AvatarPage input').forEach(el=>{
+      el.addEventListener("input", ()=>{
+        syncPuppetFromInputs();
+        applyPuppetFace();
+      });
+      el.addEventListener("change", ()=>{
+        syncPuppetFromInputs();
+        applyPuppetFace();
+      });
+    });
+
+    // Reset puppet
+    const puppetResetBtn = document.getElementById("puppetReset");
+    if(puppetResetBtn){
+      puppetResetBtn.addEventListener("click", ()=>{
+        // defaults (neutral)
+        document.querySelector('input[name="puppetBrow"][value="flat"]').checked = true;
+        document.querySelector('input[name="puppetEyeState"][value="open"]').checked = true;
+        document.querySelector('input[name="puppetNose"][value="normal"]').checked = true;
+        document.querySelector('input[name="puppetMouthState"][value="closed"]').checked = true;
+
+        const eyeOpenSize = document.getElementById("puppetEyeOpenSize");
+        const eyeCurve    = document.getElementById("puppetEyeCurve");
+        const mouthCurve  = document.getElementById("puppetMouthCurve");
+        if(eyeOpenSize) eyeOpenSize.value = 10;
+        if(eyeCurve) eyeCurve.value = 0;
+        if(mouthCurve) mouthCurve.value = 0;
+
+        syncPuppetFromInputs();
+        applyPuppetFace();
+      });
+    }
+
+    // Generate: infer direction + auto-pick material + jump to Output
+    const puppetGenBtn = document.getElementById("puppetGenerate");
+    if(puppetGenBtn){
+      puppetGenBtn.addEventListener("click", ()=>{
+        syncPuppetFromInputs();
+        applyPuppetFace();
+
+        const p = puppetToParams();
+        state.expr.brow  = p.brow;
+        state.expr.eye   = p.eye;
+        state.expr.smile = p.smile;
+        state.lastStep2  = "step2AvatarPage";
+
+        // ---- human-logic inference ----
+        let score = 0;
+
+        // mouth is strongest signal
+        score += (p.smile / 9);   // -2..2
+        // brows: inner down is not an option here; use curve as mild negative
+        score += (p.brow / 10);   // -1..1
+
+        // nostrils flared => anger / tension (negative)
+        if(puppet.nose === "flare") score -= 1.0;
+        if(puppet.nose === "shrink") score += 0.2;
+
+        // wide eyes => tension
+        if(p.eye >= 14 && puppet.eyeState==="open") score -= 0.7;
+
+        // closed eyes + neutral mouth => calmer
+        if(puppet.eyeState === "closed" && Math.abs(p.smile) < 3) score += 0.3;
+
+        // downturned curve when closed => sad/negative
+        if(puppet.eyeState === "closed" && puppet.eyeCurve <= -40) score -= 0.4;
+        if(puppet.eyeState === "closed" && puppet.eyeCurve >=  40) score += 0.2;
+
+        let inferred = "neutral";
+        if(score >= 0.9) inferred = "positive";
+        if(score <= -0.9) inferred = "negative";
+
+        state.direction = inferred;
+
+        // auto color (middle swatch)
+        if(!state.color){
+          const sw = (COLOR_GROUPS[inferred] && COLOR_GROUPS[inferred][2]) ? COLOR_GROUPS[inferred][2] : "#A0A0A0";
+          state.color = sw;
+        }
+
+        // auto material from inferred path
+        const list = MATERIAL_GROUPS[inferred] || [];
+        if(list.length){
+          const pick = list[Math.floor(Math.random() * list.length)];
+          state.material = pick.id;
+        }
+
+        // go to output
+        goPage("step4Page");
+        renderArt();
+      });
+    }
+
+    // init
+    syncPuppetFromInputs();
+    applyPuppetFace();
+
+
+    // ---------- Step 3 (Material) ----------
+    document.getElementById("backToStep2_fromMaterial").addEventListener("click", ()=>{
+      goPage(state.lastStep2 || "step1Page");
+    });
+
+    document.getElementById("confirmMaterial").addEventListener("click", ()=>{
+      const dir = state.direction ? state.direction.toUpperCase() : "—";
+      const clr = state.color ? `${state.color.name} (${state.color.hex})` : "—";
+      const mat = state.material ? state.material.t : "—";
+      const ex  = `brow ${state.expr.brow}, eye ${state.expr.eye}, smile ${state.expr.smile}`;
+      document.getElementById("summaryLine").textContent = `Direction: ${dir} · Color: ${clr} · Material: ${mat} · Expression: ${ex}`;
+
+      state.seed = Math.floor(Math.random()*1e9);
+      goPage("step4Page");
+      renderArt();
+    });
+
+    // ---------- Step 4 (Output) ----------
+    const _resetToStep1 = document.getElementById("resetToStep1");
+    if(_resetToStep1){
+      _resetToStep1.addEventListener("click", ()=>{
+        resetAll();
+        goPage("step1Page");
+      });
+    }
+
+    document.getElementById("backToStep2").addEventListener("click", ()=> goPage("step3MaterialPage"));
+    document.getElementById("renderBtn").addEventListener("click", ()=>{
+      state.seed = Math.floor(Math.random()*1e9);
+      renderArt();
+    });
+    document.getElementById("downloadBtn").addEventListener("click", downloadPNG);
+
+    function fillSummaryAndGoStep3(){
+      // Step 3 (Material) comes after Step 2
+      // Build a temporary summary; final summary is updated after material is confirmed.
+      const dir = state.direction ? state.direction.toUpperCase() : "—";
+      const clr = state.color ? `${state.color.name} (${state.color.hex})` : "—";
+      const ex  = `brow ${state.expr.brow}, eye ${state.expr.eye}, smile ${state.expr.smile}`;
+      document.getElementById("summaryLine").textContent = `Direction: ${dir} · Color: ${clr} · Material: — · Expression: ${ex}`;
+
+      // Reset material for new run
+      state.material = null;
+      const cm = document.getElementById("confirmMaterial");
+      if(cm) cm.disabled = true;
+
+      renderMaterialChoicesByDirection(state.direction || "neutral");
+      goPage("step3MaterialPage");
+    }
+
+    // ---------- Rendering (restart from skeleton) ----------
+    const canvas = document.getElementById("previewCanvas");
+    const ctx = canvas.getContext("2d", { willReadFrequently:false });
+
+    // seeded PRNG
+    function mulberry32(a){
+      return function(){
+        let t = a += 0x6D2B79F5;
+        t = Math.imul(t ^ (t >>> 15), t | 1);
+        t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      }
+    }
+
+    function hexToRgb(hex){
+      const h = hex.replace("#","");
+      const r = parseInt(h.slice(0,2),16);
+      const g = parseInt(h.slice(2,4),16);
+      const b = parseInt(h.slice(4,6),16);
+      return {r,g,b};
+    }
+    function rgba({r,g,b}, a){ return `rgba(${r},${g},${b},${a})`; }
+
+    function computeParams(){
+      const dir = state.direction || "neutral";
+      const col = state.color?.hex || "#111827";
+      const rgb = hexToRgb(col);
+
+      // Map direction → style
+      const base = {
+        font: "Inter, system-ui, sans-serif",
+        weight: 800,
+        size: 150,
+        tracking: -2,
+        jitter: 0,
+        wave: 0,
+        slice: 0,
+        grain: 0.10,
+        stroke: 0,
+        shadow: 0.18,
+        fill: rgba(rgb, 0.92),
+        accent: rgba(rgb, 0.55),
+        bg: "rgba(255,255,255,1)"
+      };
+
+      if(dir === "positive"){
+        base.weight = 800;
+        base.tracking = -3;
+        base.jitter = 0.8;
+        base.wave = 1.2;
+        base.grain = 0.08;
+        base.stroke = 0;
+        base.shadow = 0.20;
+      }else if(dir === "neutral"){
+        base.weight = 700;
+        base.tracking = -1;
+        base.jitter = 0.35;
+        base.wave = 0.5;
+        base.grain = 0.06;
+        base.stroke = 0;
+        base.shadow = 0.14;
+      }else if(dir === "negative"){
+        base.weight = 900;
+        base.tracking = -5;
+        base.jitter = 2.0;
+        base.wave = 0.9;
+        base.slice = 1.0;  // more slicing
+        base.grain = 0.16;
+        base.stroke = 1.2;
+        base.shadow = 0.28;
+      }else if(dir === "unknown"){
+        // let expression drive it
+        base.weight = 800;
+        base.tracking = -2;
+        base.jitter = 1.1;
+        base.wave = 0.8;
+        base.slice = 0.6;
+        base.grain = 0.10;
+        base.stroke = 0.6;
+        base.shadow = 0.22;
+      }
+
+      // Expression sliders modulate
+      // brow: -14..14 → tension; eye: 0..18 → softness; smile: -18..18 → uplift
+      const brow = state.expr.brow;
+      const eye = state.expr.eye;
+      const smile = state.expr.smile;
+
+      const tension = Math.min(1, Math.max(0, (brow + 14) / 28)); // 0..1
+      const openness = Math.min(1, Math.max(0, eye / 18));
+      const uplift = Math.min(1, Math.max(0, (smile + 18) / 36));
+
+      base.jitter += (1 - openness) * 1.2 + tension * 0.6;
+      base.wave += uplift * 1.6;
+      base.slice += tension * 1.4;
+      base.tracking += Math.round((tension - 0.5) * -4);
+      base.shadow += (1 - openness) * 0.08;
+
+
+      // Material (path-exclusive, selected in Step 3)
+      if(state.material && state.material.mods){
+        const mods = state.material.mods;
+        if(typeof mods.weight === "number") base.weight = Math.max(200, base.weight + mods.weight);
+        if(typeof mods.size === "number") base.size = Math.max(60, base.size + mods.size);
+        if(typeof mods.tracking === "number") base.tracking = base.tracking + mods.tracking;
+        if(typeof mods.jitter === "number") base.jitter = Math.max(0, base.jitter + mods.jitter);
+        if(typeof mods.wave === "number") base.wave = Math.max(0, base.wave + mods.wave);
+        if(typeof mods.slice === "number") base.slice = Math.max(0, base.slice + mods.slice);
+        if(typeof mods.grain === "number") base.grain = Math.max(0, base.grain + mods.grain);
+        if(typeof mods.stroke === "number") base.stroke = Math.max(0, base.stroke + mods.stroke);
+        if(typeof mods.shadow === "number") base.shadow = Math.max(0, base.shadow + mods.shadow);
+      }
+
+      // color tone affects stroke contrast (dark swatches need lighter stroke)
+      const lum = (rgb.r*0.2126 + rgb.g*0.7152 + rgb.b*0.0722) / 255;
+      base.strokeColor = lum < 0.35 ? "rgba(255,255,255,.42)" : "rgba(0,0,0,.25)";
+      base.bg = "rgba(255,255,255,1)";
+      return base;
+    }
+
+    function clearCanvas(){
+      ctx.save();
+      ctx.setTransform(1,0,0,1,0,0);
+      ctx.clearRect(0,0,canvas.width,canvas.height);
+      ctx.restore();
+    }
+
+    function drawPaperBackground(rng){
+      // subtle paper tint + vignette + a few specks
+      ctx.fillStyle = "rgba(255,255,255,1)";
+      ctx.fillRect(0,0,canvas.width,canvas.height);
+
+      // soft vignette
+      const g = ctx.createRadialGradient(canvas.width*0.5, canvas.height*0.55, canvas.height*0.2,
+                                         canvas.width*0.5, canvas.height*0.55, canvas.height*0.9);
+      g.addColorStop(0, "rgba(0,0,0,0)");
+      g.addColorStop(1, "rgba(0,0,0,0.06)");
+      ctx.fillStyle = g;
+      ctx.fillRect(0,0,canvas.width,canvas.height);
+
+      // micro specks
+      ctx.globalAlpha = 0.15;
+      for(let i=0;i<220;i++){
+        const x = rng()*canvas.width;
+        const y = rng()*canvas.height;
+        const r = rng()*1.2;
+        ctx.fillStyle = "rgba(0,0,0,0.18)";
+        ctx.beginPath(); ctx.arc(x,y,r,0,Math.PI*2); ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+    }
+
+    function drawTextArt(params, rng){
+      const text = state.text || "Lichen’s Emotional Typography Lab";
+      const baseX = canvas.width * 0.5;
+      const baseY = canvas.height * 0.58;
+
+      // font (auto-scale to fit)
+      let fontSize = params.size;
+      ctx.font = `${params.weight} ${fontSize}px ${params.font}`;
+      while (ctx.measureText(text).width > canvas.width * 0.90 && fontSize > 48) {
+        fontSize -= 4;
+        ctx.font = `${params.weight} ${fontSize}px ${params.font}`;
+      }
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+
+      // build per-letter positions
+      const letters = [...text];
+      // measure with tracking
+      let totalW = 0;
+      const widths = letters.map(ch=>{
+        const w = ctx.measureText(ch).width;
+        totalW += w;
+        return w;
+      });
+      totalW += params.tracking * (letters.length - 1);
+      let x = baseX - totalW/2;
+
+      // shadow
+      ctx.save();
+      ctx.shadowColor = "rgba(0,0,0," + params.shadow + ")";
+      ctx.shadowBlur = 18;
+      ctx.shadowOffsetY = 10;
+
+      // optional stroke for negative/unknown
+      if(params.stroke > 0){
+        ctx.lineWidth = params.stroke * 2.2;
+        ctx.strokeStyle = params.strokeColor;
+        ctx.lineJoin = "round";
+      }
+
+      // draw each letter with jitter + wave + slicing
+      letters.forEach((ch, i)=>{
+        const w = widths[i];
+        const cx = x + w/2;
+        const t = i / Math.max(1,(letters.length-1));
+
+        const waveY = Math.sin((t*2*Math.PI) + rng()*0.3) * (params.wave * 10);
+        const jx = (rng()-0.5) * (params.jitter * 10);
+        const jy = (rng()-0.5) * (params.jitter * 10);
+
+        // slice effect (simulate torn / rupture): clip a few horizontal bands
+        const sliceStrength = params.slice;
+        if(sliceStrength > 0.01 && rng() < 0.55){
+          ctx.save();
+          const bandH = 18 + rng()*24;
+          const bandY = baseY + waveY + (rng()-0.5)*70;
+          ctx.beginPath();
+          ctx.rect(0, bandY - bandH/2, canvas.width, bandH);
+          ctx.clip();
+
+          const offX = (rng()-0.5) * 40 * sliceStrength;
+          const offY = (rng()-0.5) * 10 * sliceStrength;
+
+          ctx.fillStyle = params.fill;
+          ctx.fillText(ch, cx + jx + offX, baseY + waveY + jy + offY);
+          if(params.stroke > 0) ctx.strokeText(ch, cx + jx + offX, baseY + waveY + jy + offY);
+          ctx.restore();
+        }else{
+          ctx.fillStyle = params.fill;
+          ctx.fillText(ch, cx + jx, baseY + waveY + jy);
+          if(params.stroke > 0) ctx.strokeText(ch, cx + jx, baseY + waveY + jy);
+        }
+
+        x += w + params.tracking;
+      });
+
+      ctx.restore();
+    }
+
+    function overlayGrain(params, rng){
+      const img = ctx.getImageData(0,0,canvas.width,canvas.height);
+      const d = img.data;
+      const amt = params.grain; // 0..0.2-ish
+      for(let i=0;i<d.length;i+=4){
+        const n = (rng()-0.5) * 255 * amt;
+        d[i]   = Math.max(0, Math.min(255, d[i]   + n));
+        d[i+1] = Math.max(0, Math.min(255, d[i+1] + n));
+        d[i+2] = Math.max(0, Math.min(255, d[i+2] + n));
+      }
+      ctx.putImageData(img,0,0);
+    }
+
+    function overlayTexture(params, rng){
+      // simple procedural texture: diagonal fibers + torn edge hint for negative
+      ctx.save();
+      ctx.globalAlpha = 0.18;
+
+      // diagonal fibers
+      ctx.strokeStyle = "rgba(0,0,0,0.14)";
+      ctx.lineWidth = 1;
+      for(let i=-canvas.height;i<canvas.width;i+=18){
+        ctx.beginPath();
+        ctx.moveTo(i, 0);
+        ctx.lineTo(i+canvas.height, canvas.height);
+        ctx.stroke();
+      }
+
+      // if negative: add subtle lightning-like cracks
+      if((state.direction || "") === "negative"){
+        ctx.globalAlpha = 0.20;
+        ctx.strokeStyle = "rgba(0,0,0,0.22)";
+        ctx.lineWidth = 2;
+        for(let k=0;k<3;k++){
+          let x = canvas.width*(0.25 + rng()*0.5);
+          let y = canvas.height*0.15;
+          ctx.beginPath();
+          ctx.moveTo(x,y);
+          for(let s=0;s<10;s++){
+            x += (rng()-0.5)*90;
+            y += 35 + rng()*40;
+            ctx.lineTo(x,y);
+          }
+          ctx.stroke();
+        }
+      }
+
+      ctx.restore();
+    }
+
+    function renderArt(){
+      const rng = mulberry32(state.seed >>> 0);
+      const params = computeParams();
+
+      clearCanvas();
+      drawPaperBackground(rng);
+      overlayTexture(params, rng);
+      drawTextArt(params, rng);
+      overlayGrain(params, rng);
+
+      document.getElementById("seedBadge").textContent = "Seed: " + state.seed;
+    }
+
+    function quickRenderToCanvas(){
+      // render even if we are not on step3; draw to same canvas so it’s ready
+      renderArt();
+    }
+
+    function downloadPNG(){
+      // Always download current canvas
+      const a = document.createElement("a");
+      a.download = `LET_Lab_${Date.now()}.png`;
+      a.href = canvas.toDataURL("image/png");
+      a.click();
+    }
+
+    // initial paint (so canvas isn't blank when you first land on step3)
+    renderArt();
+  </script>
+</body>
+</html>
